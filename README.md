@@ -11,9 +11,18 @@
 [![Platforms: Web & iOS 27](https://img.shields.io/badge/platforms-Chrome%20Web%20%C2%B7%20Native%20iOS%2027-156144)](#product-tour)
 [![Firebase AI Logic](https://img.shields.io/badge/Firebase%20AI%20Logic-Hybrid%20%2B%20App%20Check%20Enforced-c26d00)](#load-bearing-firebase-ai-logic-map)
 [![Unit Tests](https://img.shields.io/badge/tests-39%20passing-156144)](#local-development--web--native-ios)
-[![Leaked Canaries](https://img.shields.io/badge/wire%20leaks-0%20%2F%2050%20canaries-156144)](#verified-evaluation-evidence-observed-2026-11-25-on-chrome-158--firebase-ai-logic)
+[![Held-out identifier leaks](https://img.shields.io/badge/held--out%20identifier%20leaks-0%20%2F%2083-156144)](#verified-evaluation-evidence)
 
-**[▶ Demo Video (2:07)](https://youtu.be/dExyHasmM8M)** · **[Live Hosted Web App](https://cleave-5a82b.web.app)** *(zero-setup, App Check enforced — works with Chrome Gemini Nano, opt-in Local Rules live mode in any browser, or Recorded Replay)* · **[iOS Simulator Build](https://github.com/fexx301/Cleave/releases/tag/ios-simulator-v1)** *(no compiling: drag onto an iOS 27 Simulator)* · **[For Judges](#for-judges-rubric-map)** · **[Architecture](#architecture)** · **[Product Tour](#product-tour)** · **[3 SDK Findings](#three-empirical-firebase--on-device-findings)** · **[Benchmark](#verified-evaluation-evidence-observed-2026-11-25-on-chrome-158--firebase-ai-logic)** · **[Local Setup](#local-development--web--native-ios)**
+**[▶ Demo Video (2:07)](https://youtu.be/dExyHasmM8M)** · **[Live Hosted Web App](https://cleave-5a82b.web.app)** · **[Prebuilt iOS 27 Simulator App](https://github.com/fexx301/Cleave/releases/tag/ios-simulator-v1)** · **[Judging Rubric](#for-judges-rubric-map)** · **[Architecture](#architecture)** · **[Product Tour](#product-tour)** · **[3 SDK Findings](#three-empirical-firebase--on-device-findings)** · **[Benchmark](#verified-evaluation-evidence)** · **[Local Setup](#local-development--web--native-ios)**
+
+## Submission at a glance
+
+- **What it does.** Cleave helps members compare a health insurance denial against their own plan’s Evidence of Coverage. It shows the relevant clause beside the insurer’s reason, asks for missing facts, and fills in an editable appeal draft locally.
+- **How it uses hybrid AI.** Built for **#BuildHybridAI 2026** on Chrome Web and native iOS. Gemini Nano on Chrome or Apple Foundation Models on iOS extracts facts locally. The denial letter and identifiers stay on the device. A typed allowlist limits the claim facts a member can approve for Gemini via Firebase AI Logic, which matches the plan clause and drafts with placeholders. [Web inference](src/lib/firebaseAi.ts) · [Allowlist gate](src/lib/gate.ts) · [iOS inference](ios/CleaveIOS/Sources/HybridEngine.swift)
+- **Measured evidence.** On the first run of 12 pre-registered synthetic cases, Cleave got **10/12 exact matches** (clause, verdict, and confirmation) and **0/83 planted identifiers** appeared in outgoing requests. The rule-based redaction baseline got **9/12 exact** with **49/83 identifiers** in outgoing requests. [First-run JSON](eval/holdout-live-run1.json) · [Protocol and misses](eval/HOLDOUT.md)
+- **Review without setup.** On the hosted app, choose **Proof → Preview Recorded Run**. In Case 1, look for the quoted **Section 4.2(a)** referral waiver and the filled-in draft. Switch to **Preview Case 3 (Confirmation)** to see how a missing fact changes the draft. Local Rules mode uses code for local extraction and live Gemini for the cloud step. Full hybrid mode uses Gemini Nano on supported desktop Chrome. [Hosted app](https://cleave-5a82b.web.app) · [Judge walkthrough](#judge-quick-path-60-seconds-to-3-minutes)
+
+The evaluation covers synthetic letters and sample plans. The first-run held-out result and the rerun after fixes are reported separately below.
 
 ## What sets Cleave apart
 
@@ -129,15 +138,26 @@ Building Cleave against real Chrome 158 Gemini Nano, `@firebase/ai`, and iOS 27 
 
 ---
 
-## Verified Evaluation Evidence (Observed 2026-11-25 on Chrome 158 + Firebase AI Logic)
+## Verified Evaluation Evidence
 
-Tested live on **Chrome 158 (`nano_v3_gpu_component`)** + **Firebase AI Logic (`gemini-3.5-flash-lite`, Spark free tier)** across **6 pre-annotated synthetic missing-referral / prior-auth cases** containing **50 planted personal identifiers** (compared against a realistic stressed-patient manual-redaction baseline):
+Live evaluations used Chrome with Gemini Nano and Firebase AI Logic (`gemini-3.5-flash-lite`, Spark free tier). The held-out set was committed and pushed before the first run in `5ff5e3a`. Exact matches require the clause, exception verdict, and unresolved-fact confirmation to agree with the ground truth.
 
-- **Held-out set (pre-registered, 12 new letters, 83 planted identifiers):** written after the code, committed and pushed before any run (`5ff5e3a`), and scored on the first run. Cleave got **10 / 12** exact passes with **0 / 83** identifiers leaked; a mechanical manual-redaction baseline got 9 / 12 and leaked 49 / 83. Gemini Nano captured 76 / 83 identifiers for the local re-join (53 / 83 with code rules alone). Both misses are listed with root causes in [`eval/HOLDOUT.md`](eval/HOLDOUT.md): a public holiday the on-device step didn't flag, and an on-device "emergency" label on a scheduled visit. Both are now fixed; reported separately, Cleave scores 12 / 12 on the held-out set after fixes, and 6 / 6 (0 / 50 leaked) on the dev set as a regression check.
+| Evaluation | Cleave exact matches | Cleave identifiers in outgoing requests | Redaction baseline (exact matches, outgoing identifiers) | Evidence |
+|---|---:|---:|---:|---|
+| Held-out first run, Nov 28 | **10 / 12** | **0 / 83** | 9 / 12, 49 / 83 | [First-run JSON](eval/holdout-live-run1.json) |
+| Same 12 letters rerun after fixes, Nov 28 | 12 / 12 | 0 / 83 | 11 / 12, 49 / 83 | [Rerun JSON](eval/holdout-live-after-fixes.json) |
+| Development set regression check, Nov 28 | 6 / 6 | 0 / 50 | 4 / 6, 8 / 50 | [Development run JSON](eval/dev-live-after-fixes.json) |
+
+The held-out set uses a fixed rule-based redaction baseline. The development set uses hand-redacted fixtures. On the first held-out run, local extraction captured 76 / 83 identifiers for re-join (53 / 83 with code rules alone). The two exact-match misses were a missed public holiday and a scheduled visit classified as an emergency. The protocol records both misses and the variation observed across runs. [Held-out protocol and results](eval/HOLDOUT.md) · [Development fixtures](src/lib/cases.ts)
+
+The Nov 25 Chrome 158 rehearsal used Gemini Nano 3 (`nano_v3_gpu_component`) and covered six synthetic missing-referral and prior-authorization development cases with 50 planted identifiers.
+
 - **Planted identifiers in captured outbound HTTPS bodies (dev set):** **0 / 50** for Cleave vs **8 / 50** for realistic manual redaction.
 - **Completed cases / false refusals (tracked separately):** **6 / 6** completed, **0 / 6** false refusals, **4 / 4** valid named refusals (including live `PREFER_ON_DEVICE` Base64 PDF leak proof vs `ONLY_ON_DEVICE` 0-HTTP fail-closed proof).
 - **Exact ground-truth pass (clause + exception status + unresolved-fact confirmation):** **6 / 6** in the hardened Cleave Chrome Web rehearsal (up from 5 / 6 in the pre-build probe) vs **2 / 6** (3 / 6 in probe) for realistic manual redaction.
 - **Orphan placeholders after local re-join:** **0** across all 6 cases.
+
+**Nano 4 local check (Nov 29).** In Chrome 158 with the contest’s Gemma 4 flag and `gemma4_component` version `2026.11.3.1140`, the synthetic in-network OB-GYN case kept nine details on the device and extracted the claim facts in **9.8 seconds with zero network requests**. The hosted cloud endpoint returned HTTP 429 during this check. [Official Chrome setup](https://firebasehybridaihackathon.devpost.com/details/faqs)
 
 *(Scope limit: synthetic single-page letters and two generic EOCs plus one custom Summit PPO EOC are used for reproducible evaluation; real-world multi-page scanned insurer letters and end-user clinical outcomes remain outside what this benchmark proves. Cleave is an administrative policy-clause review aid, not legal or medical advice.)*
 
@@ -147,8 +167,8 @@ Tested live on **Chrome 158 (`nano_v3_gpu_component`)** + **Firebase AI Logic (`
 
 ## Judge Quick Path (60 Seconds to 3 Minutes)
 
-1. **Full Hybrid Live Demo (Chrome Desktop 139+ with Gemini Nano):**
-   - Enable `chrome://flags/#prompt-api` → **Enabled** and `chrome://flags/#optimization-guide-on-device-model` → **Enabled BypassPerfRequirement**, relaunch Chrome, then open **[https://cleave-5a82b.web.app](https://cleave-5a82b.web.app)** (if Nano shows `Model not downloaded yet`, click **Download Nano**). Firebase and App Check (`App Check: Active`) initialize automatically.
+1. **Full Hybrid Live Demo (desktop Chrome with Gemini Nano 4):**
+   - Enable **Gemma 4 for Built-in AI** at `chrome://flags/#gemma4-for-built-in-ai` and relaunch Chrome. Open the hosted app. If Chrome reports the model is downloadable, choose **Settings → Download Gemini Nano** and wait for **Nano: On-device ready**. Firebase and App Check initialize automatically. [Hosted app](https://cleave-5a82b.web.app) · [Official Chrome setup](https://firebasehybridaihackathon.devpost.com/details/faqs)
 2. **Reviewing on Safari, Firefox, Edge, Mobile, or Without Nano Downloaded?**
    - Clicking **Cleave Letter on Device** stays strictly fail-closed (`REFUSE_LOCAL_UNAVAILABLE`) so Cleave never silently uploads your letter.
    - To run **live Cloud Policy Matching & BYO EOC** right away in any browser with `0` raw text uploaded, click **Run Live with Local Rules** in the top banner (clearly labelled *On-device (code rules only — reduced accuracy)* — extracts the same 10-field allowlist locally so the cloud half still runs live on Firebase AI Logic!).
