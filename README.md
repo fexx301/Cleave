@@ -13,7 +13,7 @@
 [![Unit Tests](https://img.shields.io/badge/tests-39%20passing-156144)](#local-development--web--native-ios)
 [![Held-out identifier leaks](https://img.shields.io/badge/held--out%20identifier%20leaks-0%20%2F%2083-156144)](#verified-evaluation-evidence)
 
-**[▶ Demo Video (2:07)](https://youtu.be/dExyHasmM8M)** · **[Live Hosted Web App](https://cleave-5a82b.web.app)** · **[Prebuilt iOS 27 Simulator App](https://github.com/fexx301/Cleave/releases/tag/ios-simulator-v1)** · **[Judging Rubric](#for-judges-rubric-map)** · **[Architecture](#architecture)** · **[Product Tour](#product-tour)** · **[3 SDK Findings](#three-empirical-firebase--on-device-findings)** · **[Benchmark](#verified-evaluation-evidence)** · **[Local Setup](#local-development--web--native-ios)**
+**[▶ Demo Video (2:19)](https://youtu.be/JwKNeXdb0E4)** · **[Live Hosted Web App](https://cleave-5a82b.web.app)** · **[Prebuilt iOS 27 Simulator App](https://github.com/fexx301/Cleave/releases/tag/ios-simulator-v1)** · **[Judging Rubric](#for-judges-rubric-map)** · **[Architecture](#architecture)** · **[Product Tour](#product-tour)** · **[3 SDK Findings](#three-empirical-firebase--on-device-findings)** · **[Benchmark](#verified-evaluation-evidence)** · **[Local Setup](#local-development--web--native-ios)**
 
 ## Submission at a glance
 
